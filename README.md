@@ -1,8 +1,8 @@
 # Project 3: Tic Tac Toe
 
-**Author:** _your name here_
+**Author:** Jeremy McMurray
 
-**GitHub username:** _the account your project repos are under_
+**GitHub username:** mcmurrayjeremy
 
 **Agent name for the tournament:** _letters, digits and underscores, up to 20 characters. Set `AGENT_NAME` in `src/minimax.rs` to match_
 

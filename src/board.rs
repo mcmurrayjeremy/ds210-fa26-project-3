@@ -115,7 +115,20 @@ impl Board {
     pub fn moves(&self) -> Vec<Position> {
         // Checkpoint 1. Walk every cell, top to bottom and left to right, and collect
         // the positions of the empty ones. `self.size()` is the number of rows and columns.
-        todo!("Checkpoint 1: moves")
+
+        //Creates an empty vector
+        let mut legal_moves = Vec::new(); 
+
+        //loop through every square on the board
+        for row in 0..self.size(){ 
+            for col in 0..self.size(){
+                //if the cell is empty, add it to the vector 
+                if self.cells[row][col] == Cell::Empty{
+                    legal_moves.push((row, col));
+                }
+            }
+        }
+        legal_moves
     }
 
     /// Put the current player's mark at `position`, and make it the other player's turn.
@@ -128,14 +141,46 @@ impl Board {
         //   2. Put the current player's mark there. `Cell::mark(player)` makes the mark.
         //   3. Remember the move in `self.history`, so `undo` can find it.
         //   4. It is the other player's turn now.
-        todo!("Checkpoint 1: apply_move")
+        let (row, col) = position; 
+
+        //if the square is not empty, panic.
+        if self.cells[row][col] != Cell::Empty{
+            panic!("illegal move");
+        }
+
+        //Changes the square, remmebers where the player moved.
+        self.cells[row][col] = Cell::mark(self.to_move);
+        self.history.push(position);
+
+        //Once X plays, it becomes O's turn
+        self.to_move = match self.to_move{
+            Player::X => Player::O,
+            Player::O => Player::X,
+        };
+
     }
 
     /// Take back the last move. Panics if there is nothing to undo.
     pub fn undo(&mut self) {
         // Checkpoint 1. Everything `apply_move` did, backwards. The last move is at the
         // end of `self.history`. Panic if there isn't one, with the message "nothing to undo".
-        todo!("Checkpoint 1: undo")
+
+        //remove the last element, using .pop() instead of remove(0) because we want to remove the most recent, not the first.
+        let position = self.history.pop().expect("nothing to undo");
+
+        let (row, col) = position;
+
+        //Change the square back to empty
+        self.cells[row][col] = Cell::Empty;
+
+        //Switch player turns
+        self.to_move = match self.to_move{
+            Player::X => Player::O,
+            Player::O => Player::X,
+        };
+
+
+
     }
 
     /// Runs of three X's minus runs of three O's, over every row, column and diagonal.
@@ -150,7 +195,68 @@ impl Board {
         // directions, and skip any direction where the third cell would be off the board.
         // Row and column indexes are `usize`, so be careful with the down-left direction:
         // subtracting from a `usize` that is already 0 panics.
-        todo!("Checkpoint 1: score")
+
+        let mut score = 0;
+
+        //getting the size of the board
+        let n = self.size() as isize;
+
+        //defining ghe 4 possible direction for three in a row
+
+        let directions = [
+            (0,1), //Right, stay in row, move column one right
+            (1,0), //Left, move row one down, stay in column
+            (1,1), //Down-Right, move row one down, move column one right
+            (1,-1), //Down-Left, move row one down, move column one left
+
+        ];
+
+        for row in 0..n{
+            for col in 0..n{
+
+                for (dr, dc) in directions {
+                    //Calculating the row of the third cell in the run, multiply by 2 to check if three consective cells.
+                    let end_row = row + 2 * dr;
+
+                    //Calculate the column of the third cell
+                    let end_col = col + 2 * dc;
+                    
+                    //checking whether the third cell would be outside the board
+                    if end_row < 0 || end_row >= n || end_col < 0 || end_col >= n {
+                        continue;
+
+                    }
+
+                    //Getting the first cell of the potential three in a row
+                    let first = self.cells[row as usize][col as usize];
+
+                    //Getting the second cell by moving one step in the direction
+                    let second = self.cells[(row + dr) as usize] [(col + dc) as usize];
+
+                    //Getting the third row by moving two steps in the direction
+                    let third = self.cells[(end_row as usize)][end_col as usize];
+
+                    //Checking if all three cells have the same value
+                    if first == second && second == third {
+
+                        match first{
+                            //If all three cells are X, add a point
+                            Cell::X => score +=1,
+
+                            //If all three cells are 0, subtract a point
+                            Cell::O => score -= 1,
+
+                            //ignoring runs of empty cells
+                            _ => {}
+
+                        }
+                    } 
+
+                }
+            }
+        }
+        score
+
     }
 
     /// Is the game finished? On a 3x3 board, as soon as someone has three in a row.
@@ -158,7 +264,19 @@ impl Board {
     pub fn is_over(&self) -> bool {
         // Checkpoint 1. Two ways for a game to end: there are no moves left, on any board,
         // or someone has three in a row, on a 3x3 board only.
-        todo!("Checkpoint 1: is_over")
+
+        //Checking if there are no more moves left
+        if self.moves().is_empty(){
+            return true;
+        }
+
+        //Ends game is three in a row
+        if self.size() == 3 && self.score() != 0{
+            return true;
+        }
+
+        false
+
     }
 
     /// Who is ahead: `Some(X)` if the score is positive, `Some(O)` if negative, `None` if
