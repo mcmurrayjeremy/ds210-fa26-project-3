@@ -60,22 +60,91 @@ impl Minimax {
         //      one less depth, and undo it. X keeps the biggest score it sees, O the
         //      smallest. That is the whole algorithm.
         // `board.to_move()` tells you whose turn it is at this point in the search.
-        todo!("Checkpoint 2: search")
+        if board.is_over() {
+            return board.score();
+        }
+
+        if depth == 0 {
+            return (self.heuristic)(board);
+        }
+
+        let maximizing = board.to_move() == Player::X;
+
+        let mut best_score = if maximizing {
+            i32::MIN
+        } else {
+            i32::MAX
+        };
+
+        for position in board.moves() {
+            board.apply_move(position);
+
+            let score = self.search(board, depth - 1);
+
+            board.undo();
+
+            if maximizing {
+                best_score = best_score.max(score);
+            } else {
+              best_score = best_score.min(score);
+            }
+        }
+
+        best_score
     }
 }
+
+
 
 impl Agent for Minimax {
     fn name(&self) -> String {
         self.label.clone()
     }
 
+
     fn choose_move(&self, board: &Board, _time_limit: Duration) -> Position {
-        // Checkpoint 2. Same loop as `search`, except you keep the move, not just the score.
+    // Checkpoint 2. Same loop as `search`, except you keep the move, not just the score.
         // `board` is borrowed, so clone it first to have one you can apply moves to.
         // Applying a move here is the first level of the search, so call `search` with
         // `self.max_depth - 1`. The constructors make sure `max_depth` is at least 1.
-        todo!("Checkpoint 2: choose_move")
+    let mut board = board.clone();
+
+    // Determine whose turn it is
+    let maximizing = board.to_move() == Player::X;
+
+    // Initialize the best score
+    let mut best_score = if maximizing {
+        i32::MIN
+    } else {
+        i32::MAX
+    };
+
+    // Start with the first legal move
+    let mut best_move = board.moves()[0];
+
+    // Explore every possible move
+    for position in board.moves() {
+        board.apply_move(position);
+
+        // Recursively evaluate the move
+        let score = self.search(&mut board, self.max_depth - 1);
+
+        // Undo the move to restore the board
+        board.undo();
+
+        // Update the best move if we found a better score
+        if (maximizing && score > best_score)
+            || (!maximizing && score < best_score)
+        {
+            best_score = score;
+            best_move = position;
+        }
     }
+
+    // Return the best move
+    best_move
+    }
+
 }
 
 /// The simplest heuristic: who is ahead right now. Ours, kept so you have something to
@@ -90,4 +159,5 @@ pub fn my_heuristic(board: &Board) -> i32 {
     // Checkpoint 3. `board.score()` is a reasonable first guess: it says who is ahead.
     // It's also blind to everything that hasn't finished yet. Make it see more.
     board.score()
-    }
+}
+
