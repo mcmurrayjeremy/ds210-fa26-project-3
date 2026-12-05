@@ -46,8 +46,63 @@ pub fn round_robin(agents: &[Box<dyn Agent>], boards: &[Board], time_limit: Dura
     //   3. Record each result on both agents' lines. `Outcome::Win(Player::X)` means the
     //      agent playing X won, whichever agent that was.
     //   4. Sort by points, highest first. For ties, by name.
-    todo!("Checkpoint 3: round_robin")
+    
+    //Empty vector to store standings 
+    let mut standings: Vec<Standing> = Vec::new();
+
+    for i in 0..agents.len(){
+        let standing = Standing::new(agents[i].name().to_string());
+
+        //add the standing to the vector
+        standings.push(standing);
     }
+    //loops through every agent that could play as X
+    for i in 0..agents.len(){
+        //loops through every agent that could as O
+        for j in 0..agents.len(){
+            //prevents agents from playing themselves
+            if i == j{
+                continue;
+            }
+            for board in boards{
+                //borrow the agent that will play X
+                let x_agent = &*agents[i];
+                //borrow the agent that will play O
+                let o_agent = &*agents[j];
+
+                let result = play_game(x_agent, o_agent, board, time_limit, false);
+                
+                // Update both agents' standings based on the game's outcome.
+                match result.outcome {  
+
+                    // If X wins, agent i wins
+                    Outcome::Win(Player::X) => {
+                        standings[i].wins += 1;
+                        standings[j].losses += 1;
+                    }
+
+                    // If O wins, agent j wins
+                    Outcome::Win(Player::O) => {
+                        standings[j].wins += 1;
+                        standings[i].losses += 1;
+                    }
+
+                    // If the game is a draw, both agents receive a draw.
+                    Outcome::Draw => {
+                        standings[i].draws += 1;
+                        standings[j].draws += 1;
+                    }
+}
+            }
+        }
+    }
+
+    standings.sort_by(|a,b|{
+        b.points().cmp(&a.points()).then_with(||a.name.cmp(&b.name))
+    });
+
+    standings
+}
 
 /// Print standings as a table.
 pub fn print_standings(standings: &[Standing]) {

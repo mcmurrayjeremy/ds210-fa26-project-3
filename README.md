@@ -4,7 +4,9 @@
 
 **GitHub username:** mcmurrayjeremy
 
-**Agent name for the tournament:** _letters, digits and underscores, up to 20 characters. Set `AGENT_NAME` in `src/minimax.rs` to match_
+**Agent name for the tournament:** JeremysSupercoolBot
+
+ _letters, digits and underscores, up to 20 characters. Set `AGENT_NAME` in `src/minimax.rs` to match_ 
 
 
 
@@ -67,14 +69,47 @@ Answer the questions from the project handout here, under the headings below. Le
 
 ### 1. Clone or undo
 
+    In Search(), I apply the move and then undo it, instead of creating a whole new board with clones each time. This allows me to reuse the same board. Cloning before every move would cost additional memory space and execution time. 
+
 ### 2. One trait, many agents
+
+    Using the current design, a classmate can make their own struct to implement the Agent trait without needing to change existing agents. The enum design would require modifying the existing enum, which requires adding another branch to the match statement. However, the enum design would make managing the different agent types easier because it’s centralized.
 
 ### 3. Why `Vec<Box<dyn Agent>>`
 
+    Vec<Agent> won’t compile because Agent is a trait, not a concrete type. Vec<dyn Agent> won’t compile because different structs implementing Agent could have different memory sizes, and a vec needs that information for it to be stored. Box<dyn Agent> stores the agent on the heap with a fixed-size pointer.
 ### 4. How big is the tree
+
+Board size
+Depth 2
+Depth 3
+Depth 4
+5x5
+0.002s
+0.022s
+0.348s
+7x7
+0.006s
+0.255s
+11.43s (forfeit)
+
+An empty n by n board has n^2 possible moves, and each move after is n^2 - 1. So number of leaves = (n^2)!/(n^2-d)!
+Increasing the board size from 5x5 to 7x7 increases the amount of leaves by about 15 times. Increasing the depth by one multiplies the number of remaining cells with the number of leaves. 
+Since the max amount of possibilities is n^2, the big O notation is approximately O(n^2)
 
 ### 5. Your heuristic
 
+My heuristic evaluates potential scoring opportunities, with a point system as an incentive to make the correct move. It rewards two matching symbols with an empty third cell more than a single symbol with two empty cells.
+ #  Name                 Points  Wins  Draws  Losses
+  1  mine(depth 4)           127    40      7       1
+  2  mine(depth 2)           111    34      9       5
+  3  score only(depth 4)      53    15      8      25
+  4  score only(depth 2)      42    11      9      28
+  5  Greedy                    8     1      5      42
+The Heuristic mattered more than depth. Improving the heuristic increased our points by almost 70, whereas increasing depth alone only increased our points by 11. Something that surprised me was that my heuristic at depth 2 outperformed the score only at depth 4, despite searching fewer moves ahead.
+
 ### 6. Process
 
+When implementing score() in Checkpoint 1, I used col + 2 + dc to calculate the third cell. This caused errors and did not pass the tests. I corrected it to col + 2 * dc to properly locate the third cell. This can be shown in commit 0391746. If I had another week I would try to implement the Alpha-Beta pruning to reduce unnecessary searches without exceeding the time limit. 
 ### AI citation
+I used ChatGPT throughout the project for checking and understanding bugs that I had. I also used it to answer these questions, it was particularly useful in helping me understand the mathematical equations for the leaf count. 

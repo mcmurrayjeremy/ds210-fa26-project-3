@@ -12,7 +12,7 @@ pub type Heuristic = fn(&Board) -> i32;
 
 /// What your agent is called in standings. Change this when you enter the tournament:
 /// letters, digits and underscores only, up to 20 characters.
-pub const AGENT_NAME: &str = "Minimax";
+pub const AGENT_NAME: &str = "JeremysSupercoolBot";
 
 pub struct Minimax {
     /// How many moves ahead to look. `usize::MAX` means all the way to the end.
@@ -158,6 +158,96 @@ pub fn score_only(board: &Board) -> i32 {
 pub fn my_heuristic(board: &Board) -> i32 {
     // Checkpoint 3. `board.score()` is a reasonable first guess: it says who is ahead.
     // It's also blind to everything that hasn't finished yet. Make it see more.
-    board.score()
+
+    //Get's the size of the board
+    let size = board.size();
+    
+    //4 possible directions of a run
+    let directions: [(isize, isize); 4] = [
+        (0,1),
+        (1,0),
+        (1,1),
+        (1,-1),
+    ];
+
+    //storing the value of potential scoring opportunities
+    let mut potential: i32 = 0;
+    
+    for row in 0..size{
+        for col in 0..size{
+            for(dr,dc) in directions{
+                let end_row = row as isize + 2 * dr; //row of last cell in the run
+                let end_col = col as isize + 2 * dc; //col of the last cell in the run
+                
+                //Checking whether the last cell is outside of the board, and skipping if it is
+                if end_row < 0 
+                || end_col < 0 
+                || end_row >= size as isize
+                || end_col >= size as isize 
+                {
+                    continue;
+                }
+                //getting the first cell of the run 
+                let first = board.cell(row,col);
+
+                //getting the second cell of the run
+                let second = board.cell(
+                    (row as isize + dr) as usize,
+                    (col as isize + dc) as usize
+                );
+
+                //getting the third cll of the run 
+                let third = board.cell(
+                    end_row as usize,
+                    end_col as usize,
+                );
+
+                let mut x_count = 0;
+                let mut o_count = 0;
+                let mut wall_count = 0;
+                let mut empty_count = 0;
+
+                for cell in [first, second, third]{
+                    match cell{
+                        Cell::X => x_count +=1,
+                        Cell::O => o_count +=1,
+                        Cell::Empty => empty_count +=1,
+                        Cell::Wall => wall_count +=1,
+                    }
+                    
+                    //Skip the run if there is a wall in the way
+                    if wall_count > 0{
+                        continue;
+                    }
+
+                    //Skip the run if both players have placed a mark.
+                    if x_count >0 && o_count > 0{
+                        continue;
+                    }
+                    //Rewarding X for being one move away from 3 in a row
+                    if x_count == 2 && empty_count == 1{
+                        potential += 3;
+                    }
+                    //Rewarding X for being two moves away from 3 in a tow
+                    if x_count == 1 && empty_count == 2{
+                        potential +=1;
+                    }
+                    //Reward O for being one move away 
+                    if o_count == 2 && empty_count == 1{
+                        potential += -3;
+                    }
+                    //Reward O for being 2 moves away
+                    if o_count == 1 && empty_count == 2{
+                        potential += -1;
+                    }
+
+                }
+            }
+        }
+
+    }
+
+    board.score() + potential
+
 }
 
